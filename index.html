@@ -1,701 +1,227 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>구슬 뽑기 시뮬레이터</title>
-  <style>
-    :root {
-      --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#6b7280;
-      --line:#dfe3ea; --red:#ef4444; --blue:#3b82f6;
-      --accent:#111827; --soft:#eef2f7; --success:#0f766e;
-      --yellow:#f59e0b;
-    }
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR",
-                  "Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-      background:var(--bg); color:var(--text);
-    }
-    .wrap{width:min(1180px,94vw);margin:0 auto;padding:26px 0 46px}
-    header{
-      display:flex;justify-content:space-between;align-items:flex-end;
-      gap:18px;flex-wrap:wrap;margin-bottom:18px
-    }
-    h1{margin:0;font-size:clamp(28px,4vw,42px);letter-spacing:-.04em}
-    .subtitle{margin-top:8px;color:var(--muted);font-size:15px;line-height:1.6}
-    .top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-    .reset-all{
-      border:0;background:var(--accent);color:white;border-radius:14px;
-      padding:13px 18px;font-size:15px;font-weight:800;cursor:pointer
-    }
-
-    .mode-box{
-      background:#fff;border:1px solid var(--line);border-radius:18px;
-      padding:14px 16px;margin-bottom:20px;box-shadow:0 6px 20px rgba(31,41,55,.05)
-    }
-    .mode-title{font-weight:900;font-size:17px;margin-bottom:10px}
-    .mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .mode-btn{
-      border:1px solid #cfd6df;background:#fff;border-radius:14px;
-      padding:12px 14px;font-size:15px;font-weight:800;cursor:pointer
-    }
-    .mode-btn.active{
-      background:#111827;color:#fff;border-color:#111827
-    }
-    .mode-help{
-      margin-top:10px;color:#64748b;font-size:14px;line-height:1.55
-    }
-    .mode-help strong{color:#111827}
-
-    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-    .panel{
-      background:var(--card);border:1px solid var(--line);border-radius:22px;
-      padding:22px;box-shadow:0 8px 28px rgba(31,41,55,.06)
-    }
-    .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-    .panel-title{font-size:28px;font-weight:900;letter-spacing:-.04em}
-    .badge{
-      border-radius:999px;background:var(--soft);color:var(--muted);
-      padding:7px 11px;font-size:13px;font-weight:800
-    }
-
-    .sim-box{
-      position:relative;min-height:190px;display:grid;place-items:center;
-      background:linear-gradient(180deg,#fbfcfe 0%,#f1f4f8 100%);
-      border:1px dashed #cfd6df;border-radius:18px;overflow:hidden;margin-bottom:16px
-    }
-    .bag{
-      position:relative;width:96px;height:110px;border-radius:18px 18px 28px 28px;
-      background:#c9a66b;box-shadow:inset 0 -8px 0 rgba(0,0,0,.05);
-      display:grid;place-items:center;font-size:42px;transition:transform .18s ease;
-      user-select:none
-    }
-    .bag::before{
-      content:"";position:absolute;width:72px;height:14px;top:11px;
-      border-radius:999px;background:#8b6a3e;opacity:.75
-    }
-    .bag.shake{animation:shake .55s ease-in-out 1}
-    @keyframes shake{
-      0%{transform:rotate(0) translateX(0)}
-      20%{transform:rotate(-7deg) translateX(-7px)}
-      40%{transform:rotate(7deg) translateX(7px)}
-      60%{transform:rotate(-6deg) translateX(-5px)}
-      80%{transform:rotate(6deg) translateX(5px)}
-      100%{transform:rotate(0) translateX(0)}
-    }
-    .ball-stage{position:absolute;inset:0;pointer-events:none}
-    .ball{
-      position:absolute;width:34px;height:34px;border-radius:50%;
-      box-shadow:0 5px 12px rgba(0,0,0,.15);
-      animation:pop .45s ease forwards;opacity:0
-    }
-    .ball.red{background:var(--red)} .ball.blue{background:var(--blue)}
-    @keyframes pop{
-      from{opacity:0;transform:translateY(14px) scale(.65)}
-      to{opacity:1;transform:translateY(0) scale(1)}
-    }
-
-    .progress-wrap{width:min(58%,360px);display:none;text-align:center}
-    .progress-wrap.show{display:block}
-    .many-layout{
-      display:none;
-      width:min(88%,560px);
-      align-items:center;
-      justify-content:center;
-      gap:34px;
-    }
-    .many-layout.show{display:flex}
-    .many-layout .bag{flex:0 0 auto}
-    .many-layout .progress-wrap{display:block;flex:1;width:auto}
-    .progress-title{font-weight:800;margin-bottom:12px;font-size:18px}
-    .progress-track{
-      width:100%;height:18px;border-radius:999px;background:#e5e7eb;
-      overflow:hidden;margin-bottom:12px
-    }
-    .progress-fill{width:0%;height:100%;background:#111827;transition:width .08s linear}
-    .progress-count{font-size:30px;font-weight:900;letter-spacing:-.03em}
-
-    .status{
-      margin:8px 0 16px;padding:12px 14px;border-radius:14px;background:#f8fafc;
-      border:1px solid var(--line);color:#475569;font-size:14px;line-height:1.5
-    }
-    .status strong{color:var(--success)}
-
-    .buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:18px}
-    .run-btn{
-      border:1px solid #cfd6df;background:white;border-radius:13px;
-      padding:12px 8px;font-size:15px;font-weight:800;cursor:pointer
-    }
-    .run-btn:hover{background:#f8fafc;transform:translateY(-1px)}
-    .run-btn:disabled,.mode-btn:disabled,.reset-all:disabled{opacity:.48;cursor:default;transform:none}
-    .shared-run .buttons{margin-bottom:0}
-
-    .latest{
-      display:none;margin:-4px 0 14px;padding:10px 12px;border-radius:12px;
-      background:#fff8e8;border:1px solid #fde3a7;color:#805b13;
-      font-size:14px;font-weight:800;line-height:1.5
-    }
-    .latest.show{display:block}
-
-    .result{border-top:1px solid var(--line);padding-top:18px}
-    .result-title{font-weight:900;margin-bottom:12px;font-size:18px}
-    .big-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-    .metric{
-      padding:15px 10px;border-radius:16px;background:#f8fafc;
-      border:1px solid #e5e7eb;text-align:center
-    }
-    .metric .label{color:var(--muted);font-size:13px;font-weight:700;margin-bottom:4px}
-    .metric .value{font-size:clamp(28px,4vw,38px);font-weight:900;letter-spacing:-.04em}
-    .metric.red .value{color:var(--red)} .metric.blue .value{color:var(--blue)}
-
-    .count-chart{margin-top:8px;border:1px solid #e5e7eb;border-radius:14px;padding:15px 12px 10px;background:#fff}
-    .chart-title{font-size:14px;font-weight:800;margin-bottom:12px;color:#475569}
-    .chart-area{display:grid;grid-template-columns:46px 1fr;gap:6px;height:190px}
-    .chart-y{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:12px;color:#64748b;padding-bottom:0}
-    .chart-plot{position:relative;border-left:2px solid #94a3b8;border-bottom:2px solid #94a3b8;height:100%;margin-right:8px}
-    .chart-gridline{position:absolute;left:0;right:0;border-top:1px dashed #e2e8f0;pointer-events:none}
-    .chart-bars{position:absolute;inset:0;display:flex;justify-content:space-evenly;align-items:flex-end;padding:0 18px}
-    .chart-bar-column{height:100%;width:37%;position:relative}
-    .chart-bar{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,90px);height:0;background:var(--red);border-radius:5px 5px 0 0;transition:height .2s ease;min-height:0}
-    .chart-bar.blue{background:var(--blue)}
-    .chart-number{position:absolute;bottom:var(--bar-height, 0%);left:50%;transform:translate(-50%, -4px);font-weight:900;font-size:13px;color:#334155;white-space:nowrap}
-    .chart-x{display:grid;grid-template-columns:46px 1fr;gap:6px;margin-top:7px}
-    .chart-x-names{display:flex;justify-content:space-evenly;padding:0 18px;margin-right:8px;font-weight:800;font-size:14px}
-    .chart-x-names span{width:37%;text-align:center}
-    .record-line{
-      margin-top:14px;padding:13px 14px;border-radius:14px;
-      background:#111827;color:#fff;font-size:15px;font-weight:800;line-height:1.6
-    }
-    .empty{color:#9ca3af;font-weight:700}
-    .footer-note{
-      margin-top:18px;text-align:center;color:#7b8491;font-size:13px;line-height:1.55
-    }
-
-    @media(max-width:860px){.grid{grid-template-columns:1fr}}
-    @media(max-width:520px){
-      .wrap{width:min(96vw,1180px);padding-top:18px}
-      .panel{padding:16px;border-radius:18px}
-      .buttons{grid-template-columns:repeat(2,1fr)}
-      .big-numbers{grid-template-columns:1fr}
-      .mode-switch{grid-template-columns:1fr}
-      .many-layout{width:94%;gap:18px}
-      .many-layout .bag{width:76px;height:90px;font-size:34px}
-      .progress-title{font-size:15px}
-      .progress-count{font-size:25px}
-      .panel-title{font-size:24px}
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>구슬 뽑기 시뮬레이터</title>
+<meta name="claude:search" content="초등 수학 가능성 수업에서 쓰는 구슬 뽑기 시뮬레이터입니다. 가 주머니와 나 주머니에서 구슬을 뽑고 다시 넣는 일을 컴퓨터가 반복해 빨간 구슬과 파란 구슬의 횟수를 보여 줍니다. 연습으로 1번과 10번을 한 번씩 뽑고, 본 활동에서 100번씩 다섯 번 더해 가며 결과표를 채웁니다. 각 버튼은 정해진 횟수만 누를 수 있습니다.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f7fb,#0f141c);--card:light-dark(#fff,#18202b);--text:light-dark(#1f2937,#e6ebf2);
+--muted:light-dark(#6b7280,#9aa6b5);--line:light-dark(#dfe3ea,#2b3644);--soft:light-dark(#eef2f7,#222c39);
+--red:#ef4444;--blue:#3b82f6;--accent:light-dark(#111827,#e6ebf2);--on-accent:light-dark(#fff,#111827);
+--bag:#c9a66b;--bag-dark:#8b6a3e;--ok:light-dark(#0f766e,#5eead4);--note-bg:light-dark(#fff8e8,#2d2614);--note-ink:light-dark(#805b13,#f5d48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.wrap{width:min(1180px,100% - 32px);margin:0 auto;padding:24px 0 44px}
+h1{margin:0;font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.1}
+h2{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:6px 0 0}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:12px 16px;min-height:48px;font-weight:800;cursor:pointer}
+.btn.main{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-size:18px;padding:14px 22px}
+.btn:disabled{opacity:.42;cursor:default}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+section.block{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
 <main class="wrap">
-  <header>
-    <div>
-      <h1>구슬 뽑기 시뮬레이터</h1>
-      <div class="subtitle">
-        A와 B에서 같은 횟수만큼 구슬을 뽑고 결과를 비교해 보세요.
-      </div>
-    </div>
-    <div class="top-actions">
-      <button class="reset-all" id="resetAll">새 실험 시작</button>
-    </div>
-  </header>
 
-  <section class="mode-box">
-    <div class="mode-title">실험 방법 선택</div>
-    <div class="mode-switch">
-      <button class="mode-btn active" data-mode="cumulative">이어 하기</button>
-      <button class="mode-btn" data-mode="independent">새로 하기</button>
-    </div>
-    <div class="mode-help" id="modeHelp">
-      <strong>이어 하기:</strong> 앞에서 나온 결과에 새 결과를 계속 더해요. 예를 들어 1회를 세 번 누르면 모두 3회가 됩니다.
-    </div>
-  </section>
-
-  <section class="mode-box shared-run">
-    <div class="mode-title">A와 B에서 각각 몇 번 뽑을까요?</div>
-    <div class="buttons">
-      <button class="run-btn" data-n="1">1회</button>
-      <button class="run-btn" data-n="10">10회</button>
-      <button class="run-btn" data-n="100">100회</button>
-      <button class="run-btn" data-n="500">500회</button>
-    </div>
-    <div class="mode-help">버튼을 누르면 두 주머니에서 같은 횟수만큼 동시에 뽑아요.</div>
-  </section>
-
-  <section class="grid" id="simGrid"></section>
-
-  <div class="footer-note">
-    화면에는 실제 구성비나 확률이 표시되지 않습니다.
-    학생은 관찰된 빨강·파랑 횟수와 전체 시행 횟수를 바탕으로 판단합니다.
+<style>
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.rule{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--soft);color:var(--muted);font-size:15px}
+.rule b{color:var(--text)}
+</style>
+<header>
+  <div>
+    <h1>구슬 뽑기 시뮬레이터</h1>
+    <p class="sub">컴퓨터가 가 주머니와 나 주머니에서 구슬을 하나 뽑고, 색을 확인한 뒤 다시 넣는 일을 반복해요.</p>
   </div>
+</header>
+<div class="rule">화면에는 주머니 속 구슬 개수가 나오지 않아요. <b>버튼마다 누를 수 있는 횟수가 정해져 있어요.</b> 선생님이 말할 때 한 번씩만 눌러요. 100번 뽑기는 선생님이 알려 주는 번호가 있어야 해요.</div>
+
+<style>
+.bags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.stage{position:relative;min-height:170px;border:1px dashed var(--line);border-radius:18px;display:grid;place-items:center;overflow:hidden;background:var(--soft)}
+.bag{position:relative;width:92px;height:104px;border-radius:18px 18px 28px 28px;background:var(--bag);display:grid;place-items:center;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18);user-select:none}
+.bag::before{content:"";position:absolute;width:68px;height:13px;top:10px;border-radius:999px;background:var(--bag-dark);opacity:.8}
+.bag.shake{animation:shake .55s ease-in-out}
+.bag.loop{animation:shake .55s ease-in-out infinite}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg) translateX(-6px)}40%{transform:rotate(7deg) translateX(6px)}60%{transform:rotate(-5deg) translateX(-4px)}80%{transform:rotate(5deg) translateX(4px)}}
+.balls{position:absolute;inset:0;pointer-events:none}
+.ball{position:absolute;width:26px;height:26px;border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,.18);animation:pop .4s ease forwards;opacity:0}
+.ball.red{background:var(--red)}.ball.blue{background:var(--blue)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.6)}to{opacity:1;transform:none}}
+.prog{position:absolute;left:12%;right:12%;bottom:14px;height:12px;border-radius:999px;background:var(--line);overflow:hidden;display:none}
+.prog.show{display:block}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.count{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.count div{border:1px solid var(--line);border-radius:14px;padding:10px 6px}
+.count small{display:block;color:var(--muted);font-weight:700;font-size:13px}
+.count b{font-size:clamp(24px,4vw,34px);letter-spacing:-.03em}
+.count .r b{color:var(--red)}.count .bl b{color:var(--blue)}
+@media(max-width:620px){.bags{grid-template-columns:1fr}}
+</style>
+<div class="bags" id="bags"></div>
+
+<style>
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.left{color:var(--muted);font-size:14px;font-weight:700}
+.msg{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--note-bg);color:var(--note-ink);font-weight:800}
+.msg:empty{display:none}
+</style>
+<section class="block" id="practice">
+  <h2>연습: 1번, 10번 뽑아 보기</h2>
+  <p class="sub">컴퓨터가 어떻게 뽑는지 보는 연습이에요. 각 버튼은 한 번만 누를 수 있고, 아래 본 활동 결과에는 더해지지 않아요.</p>
+  <div class="row">
+    <button class="btn" id="p1">1번씩 뽑기</button>
+    <button class="btn" id="p10">10번씩 뽑기</button>
+  </div>
+  <div class="msg" id="pmsg"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:center}
+th{color:var(--muted);font-size:13px;font-weight:800}
+td.r{color:var(--red);font-weight:900}td.b{color:var(--blue);font-weight:900}
+th[colspan]{border-bottom:1px solid var(--line)}
+tr.now td{background:var(--soft)}
+.scroll{overflow-x:auto}
+.rc{font-size:18px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);width:6.5em;min-height:48px}
+</style>
+<section class="block" id="mainrun">
+  <h2>본 활동: 100번씩 더해 가며 뽑기</h2>
+  <p class="sub">100번을 뽑을 때마다 이번 결과와 지금까지의 합계가 아래 표에 빨강, 파랑으로 적혀요. 뽑은 뒤에는 학습지에 내 생각과 확신을 먼저 적어요. 다 같이 적고 나면 선생님이 다음 번호를 알려 줘요.</p>
+  <div class="row">
+    <input id="rc" class="rc" type="password" inputmode="numeric" autocomplete="off" aria-label="선생님이 알려 준 번호" placeholder="번호">
+    <button class="btn main" id="r100">1회째 100번 뽑기</button>
+    <span class="left" id="left">남은 횟수: 5번</span>
+  </div>
+  <div class="msg" id="rmsg"></div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th rowspan="2">회</th><th rowspan="2">지금까지<br>뽑은 횟수</th><th colspan="4">이번 100번</th><th colspan="4">합계</th></tr>
+    <tr><th>가 빨강</th><th>가 파랑</th><th>나 빨강</th><th>나 파랑</th><th>가 빨강</th><th>가 파랑</th><th>나 빨강</th><th>나 파랑</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  </div>
+</section>
+
+<style>
+.teacher{margin-top:28px;text-align:center}
+.teacher summary{cursor:pointer;color:var(--muted);font-size:13px;display:inline-block;padding:10px}
+.tbox{margin-top:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.tbox input{font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);width:9em}
+.tools{display:none}
+.tools.on{display:block}
+.reveal{margin-top:12px;font-weight:800;display:none}
+.reveal.on{display:block}
+.extra{margin-top:10px;color:var(--muted);font-size:15px}
+</style>
+<details class="teacher">
+  <summary>교사용</summary>
+  <div class="tbox">
+    <div class="row">
+      <input id="code" type="password" inputmode="numeric" autocomplete="off" aria-label="교사용 번호">
+      <button class="btn" id="unlock">열기</button>
+      <span class="left" id="cmsg"></span>
+    </div>
+    <div class="tools" id="tools">
+      <p class="extra">활동이 모두 끝난 뒤 마무리에서만 쓰세요.</p>
+      <div class="row">
+        <button class="btn" id="t500">500번씩 새로 뽑기 (마무리용)</button>
+        <button class="btn" id="tshow">주머니 구성 보기</button>
+        <button class="btn" id="treset">처음부터 다시 (새 수업)</button>
+      </div>
+      <p class="extra" id="codes"></p>
+      <div class="extra" id="tlog"></div>
+      <div class="reveal" id="reveal">가 주머니: 빨간 구슬 60개, 파란 구슬 40개 · 나 주머니: 빨간 구슬 50개, 파란 구슬 50개</div>
+    </div>
+  </div>
+</details>
+
 </main>
 
 <script>
-  /*
-    교사용 내부 설정
-    학생 화면에는 표시되지 않습니다.
-
-    A: 빨강 확률 0.60
-    B: 빨강 확률 0.50
-  */
-  const CONFIG = {
-    A: { redProbability: 0.60 },
-    B: { redProbability: 0.50 }
-  };
-
-  let mode = "cumulative";
-
-  const state = {
-    A: { running:false, red:0, blue:0, total:0 },
-    B: { running:false, red:0, blue:0, total:0 }
-  };
-
-  const simGrid = document.getElementById("simGrid");
-
-  function panelHTML(key) {
-    return `
-      <article class="panel" id="panel-${key}">
-        <div class="panel-head">
-          <div class="panel-title">주머니 ${key}</div>
-          <div class="badge" id="badge-${key}">이어 하기</div>
-        </div>
-
-        <div class="sim-box">
-          <div class="bag" id="bag-${key}" aria-hidden="true">🎒</div>
-          <div class="ball-stage" id="stage-${key}"></div>
-
-          <div class="many-layout" id="manyLayout-${key}">
-            <div class="bag" id="manyBag-${key}" aria-hidden="true">🎒</div>
-            <div class="progress-wrap" id="progressWrap-${key}">
-              <div class="progress-title">빠르게 여러 번 뽑는 중...</div>
-              <div class="progress-track">
-                <div class="progress-fill" id="progressFill-${key}"></div>
-              </div>
-              <div class="progress-count">
-                <span id="progressNow-${key}">0</span>회
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="status" id="status-${key}">
-          아직 실행하지 않았습니다. 원하는 시행 횟수를 눌러 주세요.
-        </div>
-
-        <div class="latest" id="latest-${key}"></div>
-
-        <div class="result">
-          <div class="result-title" id="resultTitle-${key}">모은 결과</div>
-
-          <div class="big-numbers">
-            <div class="metric red">
-              <div class="label">빨강 횟수</div>
-              <div class="value" id="red-${key}">-</div>
-            </div>
-            <div class="metric blue">
-              <div class="label">파랑 횟수</div>
-              <div class="value" id="blue-${key}">-</div>
-            </div>
-            <div class="metric">
-              <div class="label">전체 시행 횟수</div>
-              <div class="value" id="total-${key}">-</div>
-            </div>
-          </div>
-
-          <div class="count-chart" aria-label="빨강과 파랑이 나온 횟수를 비교하는 막대그래프">
-            <div class="chart-title">색깔별 나온 횟수 (세로축: 횟수)</div>
-            <div class="chart-area">
-              <div class="chart-y"><span class="chart-max">1</span><span class="chart-mid">0.5</span><span>0</span></div>
-              <div class="chart-plot">
-                <div class="chart-gridline" style="top:0"></div>
-                <div class="chart-gridline" style="top:50%"></div>
-                <div class="chart-bars">
-                  <div class="chart-bar-column"><div class="chart-number" id="chartRedNum-${key}">0</div><div class="chart-bar" id="chartRed-${key}"></div></div>
-                  <div class="chart-bar-column"><div class="chart-number" id="chartBlueNum-${key}">0</div><div class="chart-bar blue" id="chartBlue-${key}"></div></div>
-                </div>
-              </div>
-            </div>
-            <div class="chart-x"><span></span><div class="chart-x-names"><span>빨강</span><span>파랑</span></div></div>
-          </div>
-
-          <div class="record-line" id="record-${key}">
-            <span class="empty">결과가 여기에 표시됩니다.</span>
-          </div>
-        </div>
-      </article>
-    `;
-  }
-
-  simGrid.innerHTML = panelHTML("A") + panelHTML("B");
-
-  document.querySelectorAll(".run-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      runBoth(Number(btn.dataset.n));
-    });
-  });
-
-  document.querySelectorAll(".mode-btn").forEach(btn => {
-    btn.addEventListener("click", () => switchMode(btn.dataset.mode));
-  });
-
-  document.getElementById("resetAll").addEventListener("click", resetAll);
-
-  function switchMode(newMode) {
-    if (bothRunning || mode === newMode) return;
-    mode = newMode;
-
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.mode === mode);
-    });
-
-    const help = document.getElementById("modeHelp");
-    if (mode === "cumulative") {
-      help.innerHTML = `<strong>이어 하기:</strong> 새로 실행한 결과를 이전 결과에 계속 더합니다.
-        예를 들어 1회를 세 번 누르면 전체 시행 횟수는 3회가 됩니다.`;
-    } else {
-      help.innerHTML = `<strong>새로 하기:</strong> 버튼을 누를 때마다 앞의 결과는 사용하지 않고 처음부터 새로 해요. 예를 들어 100회를 누르면 매번 새로운 100회 결과가 나옵니다.`;
-    }
-
-    ["A","B"].forEach(key => {
-      document.getElementById(`badge-${key}`).textContent =
-        mode === "cumulative" ? "이어 하기" : "새로 하기";
-      document.getElementById(`resultTitle-${key}`).textContent =
-        mode === "cumulative" ? "모은 결과" : "이번 결과";
-      setStatus(
-        key,
-        mode === "cumulative"
-          ? "이어 하기 모드입니다. 새 시행 결과가 이전 결과에 더해집니다."
-          : "새로 하기 모드입니다. 버튼을 누를 때마다 새로운 결과가 만들어집니다."
-      );
-      hideLatest(key);
-    });
-  }
-
-  function drawOne(key) {
-    return Math.random() < CONFIG[key].redProbability ? "red" : "blue";
-  }
-
-  function generateResults(key, n) {
-    const results = [];
-    let red = 0;
-    for (let i=0;i<n;i++) {
-      const color = drawOne(key);
-      results.push(color);
-      if (color === "red") red++;
-    }
-    return { results, red, blue:n-red, total:n };
-  }
-
-  let bothRunning = false;
-  function setButtonsDisabled(key, disabled) {
-    // 실행 버튼은 두 주머니의 동시 실행 상태에 따라 일괄 제어합니다.
-  }
-  async function runBoth(n) {
-    if (bothRunning) return;
-    bothRunning = true;
-    document.querySelectorAll('.run-btn, .mode-btn, #resetAll').forEach(btn => btn.disabled = true);
-    try {
-      await Promise.all([runExperiment('A', n), runExperiment('B', n)]);
-    } finally {
-      bothRunning = false;
-      document.querySelectorAll('.run-btn, .mode-btn, #resetAll').forEach(btn => btn.disabled = false);
-    }
-  }
-
-  function setStatus(key, message, strong=false) {
-    document.getElementById(`status-${key}`).innerHTML =
-      strong ? `<strong>${message}</strong>` : message;
-  }
-
-  function clearVisualStage(key) {
-    document.getElementById(`stage-${key}`).innerHTML = "";
-    document.getElementById(`manyLayout-${key}`).classList.remove("show");
-    document.getElementById(`bag-${key}`).style.display = "grid";
-    document.getElementById(`progressFill-${key}`).style.width = "0%";
-    document.getElementById(`progressNow-${key}`).textContent = "0";
-    const manyBag = document.getElementById(`manyBag-${key}`);
-    manyBag.classList.remove("shake");
-  }
-
-  function hideLatest(key) {
-    const latest = document.getElementById(`latest-${key}`);
-    latest.classList.remove("show");
-    latest.innerHTML = "";
-  }
-
-  function showLatest(key, batch) {
-    const latest = document.getElementById(`latest-${key}`);
-    latest.innerHTML =
-      `이번에 추가된 시행: ${batch.total}회 · 빨강 ${batch.red}회 · 파랑 ${batch.blue}회`;
-    latest.classList.add("show");
-  }
-
-  // A와 B의 세로축은 항상 동일한 범위를 사용합니다.
-  function niceAxisMax(value) {
-    if (value <= 2) return 2;
-    const unit = Math.pow(10, Math.floor(Math.log10(value)));
-    for (const step of [1, 2, 5, 10]) {
-      if (step * unit >= value) return step * unit;
-    }
-    return 10 * unit;
-  }
-
-  function renderCountCharts() {
-    const values = ["A", "B"].flatMap(key => {
-      const red = Number(document.getElementById(`red-${key}`).textContent) || 0;
-      const blue = Number(document.getElementById(`blue-${key}`).textContent) || 0;
-      return [red, blue];
-    });
-    const axisMax = niceAxisMax(Math.max(...values));
-    for (const key of ["A", "B"]) {
-      const panel = document.getElementById(`panel-${key}`);
-      const red = Number(document.getElementById(`red-${key}`).textContent) || 0;
-      const blue = Number(document.getElementById(`blue-${key}`).textContent) || 0;
-      panel.querySelector('.chart-max').textContent = axisMax.toLocaleString('ko-KR');
-      panel.querySelector('.chart-mid').textContent = (axisMax / 2).toLocaleString('ko-KR');
-      for (const [color, count] of [["Red", red], ["Blue", blue]]) {
-        document.getElementById(`chart${color}-${key}`).style.height = `${count / axisMax * 100}%`;
-        document.getElementById(`chart${color}Num-${key}`).style.bottom = `${count / axisMax * 100}%`;
-        document.getElementById(`chart${color}Num-${key}`).textContent = count.toLocaleString('ko-KR');
-      }
-    }
-  }
-
-  function updateResult(key, red, blue, total) {
-    document.getElementById(`red-${key}`).textContent = total ? red : "-";
-    document.getElementById(`blue-${key}`).textContent = total ? blue : "-";
-    document.getElementById(`total-${key}`).textContent = total ? total : "-";
-
-    renderCountCharts();
-
-    if (total) {
-      document.getElementById(`record-${key}`).innerHTML =
-        `학습지 기록 → 빨강 <span style="font-size:1.25em">${red}</span>회 ·
-         파랑 <span style="font-size:1.25em">${blue}</span>회 ·
-         전체 <span style="font-size:1.25em">${total}</span>회`;
-    } else {
-      document.getElementById(`record-${key}`).innerHTML =
-        `<span class="empty">결과가 여기에 표시됩니다.</span>`;
-    }
-  }
-
-  function showBall(key, color, index=0, total=1) {
-    const stage = document.getElementById(`stage-${key}`);
-    const ball = document.createElement("div");
-    ball.className = `ball ${color}`;
-
-    if (total === 1) {
-      ball.style.left = "calc(50% + 52px)";
-      ball.style.top = "58%";
-    } else {
-      const cols = 5;
-      const col = index % cols;
-      const row = Math.floor(index / cols);
-      ball.style.left = `calc(50% - 112px + ${col*46}px)`;
-      ball.style.top = `${36 + row*48}px`;
-    }
-    stage.appendChild(ball);
-  }
-
-  async function runExperiment(key, n) {
-    if (state[key].running) return;
-    state[key].running = true;
-    setButtonsDisabled(key, true);
-    clearVisualStage(key);
-
-    const previous = {
-      red: state[key].red,
-      blue: state[key].blue,
-      total: state[key].total
-    };
-
-    const batch = generateResults(key, n);
-
-    setStatus(
-      key,
-      mode === "cumulative"
-        ? `${n}회를 새로 시행하여 앞의 결과에 더하고 있습니다.`
-        : `${n}회의 새로운 실험을 진행하고 있습니다.`
-    );
-
-    if (mode === "independent") {
-      hideLatest(key);
-      updateResult(key, 0, 0, 0);
-    } else {
-      showLatest(key, {red:0, blue:0, total:n});
-    }
-
-    if (n === 1) {
-      await animateOne(key, batch, previous);
-    } else if (n === 10) {
-      await animateTen(key, batch, previous);
-    } else {
-      await animateMany(key, batch, previous);
-    }
-
-    if (mode === "cumulative") {
-      state[key].red = previous.red + batch.red;
-      state[key].blue = previous.blue + batch.blue;
-      state[key].total = previous.total + batch.total;
-      showLatest(key, batch);
-      updateResult(key, state[key].red, state[key].blue, state[key].total);
-      setStatus(
-        key,
-        `완료: 이번 ${n}회 결과를 앞의 결과에 더했습니다. 현재까지 총 ${state[key].total}회 시행했습니다.`,
-        true
-      );
-    } else {
-      state[key].red = batch.red;
-      state[key].blue = batch.blue;
-      state[key].total = batch.total;
-      updateResult(key, batch.red, batch.blue, batch.total);
-      setStatus(
-        key,
-        `완료: 앞의 결과와 합치지 않은 새로운 ${n}회 실험 결과입니다.`,
-        true
-      );
-    }
-
-    state[key].running = false;
-    setButtonsDisabled(key, false);
-  }
-
-  function animateOne(key, batch, previous) {
-    return new Promise(resolve => {
-      const bag = document.getElementById(`bag-${key}`);
-      bag.classList.remove("shake");
-      void bag.offsetWidth;
-      bag.classList.add("shake");
-
-      setTimeout(() => {
-        showBall(key, batch.results[0], 0, 1);
-
-        if (mode === "cumulative") {
-          const r = previous.red + (batch.results[0] === "red" ? 1 : 0);
-          const b = previous.blue + (batch.results[0] === "blue" ? 1 : 0);
-          updateResult(key, r, b, previous.total + 1);
-        } else {
-          updateResult(
-            key,
-            batch.results[0] === "red" ? 1 : 0,
-            batch.results[0] === "blue" ? 1 : 0,
-            1
-          );
-        }
-      }, 650);
-
-      setTimeout(resolve, 1200);
-    });
-  }
-
-  function animateTen(key, batch, previous) {
-    return new Promise(resolve => {
-      const bag = document.getElementById(`bag-${key}`);
-      bag.classList.remove("shake");
-      void bag.offsetWidth;
-      bag.classList.add("shake");
-
-      let addRed = 0, addBlue = 0, i = 0;
-      const step = 170;
-
-      const timer = setInterval(() => {
-        const color = batch.results[i];
-        showBall(key, color, i, 10);
-        if (color === "red") addRed++;
-        else addBlue++;
-
-        if (mode === "cumulative") {
-          updateResult(
-            key,
-            previous.red + addRed,
-            previous.blue + addBlue,
-            previous.total + i + 1
-          );
-        } else {
-          updateResult(key, addRed, addBlue, i + 1);
-        }
-
-        i++;
-        if (i >= 10) {
-          clearInterval(timer);
-          setTimeout(resolve, 350);
-        }
-      }, step);
-    });
-  }
-
-  function animateMany(key, batch, previous) {
-    return new Promise(resolve => {
-      const duration = batch.total === 100 ? 1400 : 2400;
-      const bag = document.getElementById(`bag-${key}`);
-      const layout = document.getElementById(`manyLayout-${key}`);
-      const manyBag = document.getElementById(`manyBag-${key}`);
-      const fill = document.getElementById(`progressFill-${key}`);
-      const nowEl = document.getElementById(`progressNow-${key}`);
-
-      bag.style.display = "none";
-      layout.classList.add("show");
-
-      // 많은 횟수를 빠르게 시행하는 동안 가방이 반복해서 흔들리도록 함
-      manyBag.style.animation = "shake .55s ease-in-out infinite";
-
-      const cumulativeRed = new Array(batch.total+1).fill(0);
-      for (let i=1;i<=batch.total;i++) {
-        cumulativeRed[i] =
-          cumulativeRed[i-1] + (batch.results[i-1] === "red" ? 1 : 0);
-      }
-
-      const start = performance.now();
-
-      function frame(now) {
-        const p = Math.min((now-start)/duration, 1);
-        const eased = 1 - Math.pow(1-p, 3);
-        const current = Math.max(1, Math.floor(batch.total*eased));
-
-        const addRed = cumulativeRed[current];
-        const addBlue = current - addRed;
-
-        fill.style.width = `${current/batch.total*100}%`;
-        nowEl.textContent = current;
-
-        if (mode === "cumulative") {
-          updateResult(
-            key,
-            previous.red + addRed,
-            previous.blue + addBlue,
-            previous.total + current
-          );
-        } else {
-          updateResult(key, addRed, addBlue, current);
-        }
-
-        if (p < 1) {
-          requestAnimationFrame(frame);
-        } else {
-          manyBag.style.animation = "";
-          setTimeout(resolve, 250);
-        }
-      }
-      requestAnimationFrame(frame);
-    });
-  }
-
-  function resetPanel(key) {
-    state[key] = {running:false, red:0, blue:0, total:0};
-    setButtonsDisabled(key, false);
-    clearVisualStage(key);
-    hideLatest(key);
-    updateResult(key, 0, 0, 0);
-    setStatus(key, "아직 실행하지 않았습니다. 원하는 시행 횟수를 눌러 주세요.");
-  }
-
-  function resetAll() {
-    if (bothRunning) return;
-    resetPanel("A");
-    resetPanel("B");
-  }
+{
+/* 교사용 설정: 학생 화면에는 보이지 않음 */
+const P={가:0.60,나:0.50};
+const CODE='3867';
+const RCODE=['482','715','236','954','371']; /* 1~5회 100번 뽑기 번호 */
+const KEY='marble-sim-v1';
+const KEYS=['가','나'];
+const MAX=5;
+
+let S={p1:null,p10:null,rounds:[],extra:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.rounds))S=Object.assign(S,s)}catch(e){}
+const hot=window.claude?.hot;
+if(hot?.data&&Array.isArray(hot.data.rounds))S=Object.assign(S,hot.data);
+hot?.snapshot?.(()=>S);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const $=id=>document.getElementById(id);
+$('bags').innerHTML=KEYS.map(k=>`
+<article>
+  <div class="stage"><div class="bag" id="bag-${k}">${k}</div><div class="balls" id="balls-${k}"></div><div class="prog" id="prog-${k}"><i id="pf-${k}"></i></div></div>
+  <div class="count"><div class="r"><small>빨강</small><b id="red-${k}">-</b></div><div class="bl"><small>파랑</small><b id="blue-${k}">-</b></div><div><small>뽑은 횟수</small><b id="tot-${k}">-</b></div></div>
+</article>`).join('');
+
+function draw(k,n){let r=0;const seq=[];for(let i=0;i<n;i++){const c=Math.random()<P[k]?'red':'blue';seq.push(c);if(c==='red')r++}return{seq,red:r,blue:n-r,n}}
+function show(k,red,blue,tot){$('red-'+k).textContent=tot?red:'-';$('blue-'+k).textContent=tot?blue:'-';$('tot-'+k).textContent=tot?tot:'-'}
+function clear(k){$('balls-'+k).innerHTML='';$('prog-'+k).classList.remove('show');$('pf-'+k).style.width='0%';$('bag-'+k).classList.remove('shake','loop')}
+function ball(k,c,i,n){const b=document.createElement('div');b.className='ball '+c;
+  if(n===1){b.style.left='calc(50% + 56px)';b.style.top='55%'}
+  else{b.style.left=i<5?'calc(50% - 96px)':'calc(50% + 70px)';b.style.top=(16+(i%5)*28)+'px'}
+  $('balls-'+k).appendChild(b)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+async function animate(k,res,base){
+  clear(k);const bag=$('bag-'+k);
+  if(res.n<=10){bag.classList.add('shake');let r=0,b=0;
+    for(let i=0;i<res.n;i++){await wait(reduce?0:(res.n===1?600:160));ball(k,res.seq[i],i,res.n);res.seq[i]==='red'?r++:b++;show(k,base.red+r,base.blue+b,base.tot+i+1)}
+  }else{bag.classList.add('loop');$('prog-'+k).classList.add('show');const dur=reduce?0:1400,t0=performance.now();
+    await new Promise(done=>{const step=t=>{const p=dur?Math.min((t-t0)/dur,1):1;const cur=Math.max(1,Math.floor(res.n*(1-(1-p)**3)));let r=0;for(let i=0;i<cur;i++)if(res.seq[i]==='red')r++;
+      $('pf-'+k).style.width=(cur/res.n*100)+'%';show(k,base.red+r,base.blue+cur-r,base.tot+cur);p<1?requestAnimationFrame(step):done()};requestAnimationFrame(step)});
+    bag.classList.remove('loop')}
+}
+let busy=false;
+async function run(n,base){busy=true;lock();const res={};KEYS.forEach(k=>res[k]=draw(k,n));
+  await Promise.all(KEYS.map(k=>animate(k,res[k],base?base[k]:{red:0,blue:0,tot:0})));busy=false;return res}
+
+function totals(){const t={};KEYS.forEach(k=>{t[k]={red:0,blue:0,tot:0};S.rounds.forEach(r=>{t[k].red+=r[k].red;t[k].blue+=r[k].blue;t[k].tot+=r[k].n})});return t}
+function table(){const t={가:{r:0,b:0},나:{r:0,b:0}};$('tb').innerHTML=Array.from({length:MAX},(_,i)=>{const r=S.rounds[i];
+  if(r)KEYS.forEach(k=>{t[k].r+=r[k].red;t[k].b+=r[k].blue});
+  const v=x=>r?x:'';
+  return `<tr class="${i===S.rounds.length-1?'now':''}"><td>${i+1}</td><td>${(i+1)*100}번</td>`+
+    `<td class="r">${v(r&&r.가.red)}</td><td class="b">${v(r&&r.가.blue)}</td><td class="r">${v(r&&r.나.red)}</td><td class="b">${v(r&&r.나.blue)}</td>`+
+    `<td class="r">${v(t.가.r)}</td><td class="b">${v(t.가.b)}</td><td class="r">${v(t.나.r)}</td><td class="b">${v(t.나.b)}</td></tr>`}).join('')}
+function lock(){$('p1').disabled=busy||!!S.p1;$('p10').disabled=busy||!!S.p10;$('r100').disabled=busy||S.rounds.length>=MAX;
+  const left=MAX-S.rounds.length;$('left').textContent=left?`남은 횟수: ${left}번`:'5번을 모두 뽑았어요';$('r100').textContent=left?`${S.rounds.length+1}회째 100번 뽑기`:'100번씩 뽑기 끝';$('rc').disabled=!left;$('t500').disabled=busy}
+function showMain(){const t=totals();KEYS.forEach(k=>show(k,t[k].red,t[k].blue,t[k].tot))}
+function pmsg(){const parts=[];if(S.p1)parts.push(`1번씩: 가 ${S.p1.가.red?'빨강':'파랑'}, 나 ${S.p1.나.red?'빨강':'파랑'}`);if(S.p10)parts.push(`10번씩: 가 빨강 ${S.p10.가.red}번·파랑 ${10-S.p10.가.red}번, 나 빨강 ${S.p10.나.red}번·파랑 ${10-S.p10.나.red}번`);$('pmsg').textContent=parts.join('  ·  ')}
+
+$('p1').onclick=async()=>{if(busy||S.p1)return;const r=await run(1);S.p1={가:{red:r.가.red},나:{red:r.나.red}};save();pmsg();lock()};
+$('p10').onclick=async()=>{if(busy||S.p10)return;const r=await run(10);S.p10={가:{red:r.가.red},나:{red:r.나.red}};save();pmsg();lock()};
+$('r100').onclick=async()=>{if(busy||S.rounds.length>=MAX)return;const i=S.rounds.length;
+  if($('rc').value.trim()!==RCODE[i]){$('rmsg').textContent='선생님이 알려 준 번호를 넣어야 뽑을 수 있어요.';return}
+  $('rc').value='';$('rmsg').textContent='';const r=await run(100,totals());
+  S.rounds.push({가:{red:r.가.red,blue:r.가.blue,n:100},나:{red:r.나.red,blue:r.나.blue,n:100}});save();table();lock();
+  if(S.rounds.length<MAX)$('rmsg').textContent='학습지에 결과와 내 생각, 확신을 적고 기다려요.'};
+$('unlock').onclick=()=>{if($('code').value===CODE){$('tools').classList.add('on');$('cmsg').textContent='';$('codes').textContent='100번 뽑기 번호 — '+RCODE.map((c,i)=>`${i+1}회: ${c}`).join(' · ')}else{$('cmsg').textContent='번호가 맞지 않아요'}};
+$('t500').onclick=async()=>{if(busy)return;const r=await run(500);S.extra.push({가:r.가.red,나:r.나.red});save();
+  $('tlog').textContent='마무리 500번 결과: '+S.extra.map((e,i)=>`${i+1}) 가 빨강 ${e.가}·파랑 ${500-e.가}, 나 빨강 ${e.나}·파랑 ${500-e.나}`).join('  ');lock()};
+$('tshow').onclick=()=>$('reveal').classList.toggle('on');
+const rs=$('treset');let armed=false;
+rs.onclick=()=>{if(!armed){armed=true;rs.textContent='한 번 더 누르면 모두 지워져요';setTimeout(()=>{armed=false;rs.textContent='처음부터 다시 (새 수업)'},4000);return}
+  S={p1:null,p10:null,rounds:[],extra:[]};save();armed=false;$('rmsg').textContent='';rs.textContent='처음부터 다시 (새 수업)';KEYS.forEach(clear);showMain();table();pmsg();$('tlog').textContent='';$('reveal').classList.remove('on');lock()};
+
+showMain();table();pmsg();lock();
+}
 </script>
 </body>
 </html>
